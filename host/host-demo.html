@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>聊天接入演示</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eeeade;color:#153e39;font:16px/1.55 system-ui}
+main{position:relative;isolation:isolate;max-width:560px;min-height:590px;height:100svh;margin:auto;background:linear-gradient(#bddecf,#eeecdf);padding:16px}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{position:relative;z-index:4}
+button,textarea{font:inherit;color:inherit}a{color:inherit}button,textarea{background:#fffdf3;border:0;border-radius:19px;padding:10px 14px}button{cursor:pointer}button:disabled{opacity:.5}
+section{position:absolute;inset:auto 18px 150px;display:grid;gap:10px;justify-items:end}#bubble{background:#fff9e5;padding:10px 15px;border-radius:19px}#message{font-size:14px;overflow-wrap:anywhere}
+footer{position:absolute;inset:auto 18px 30px;align-items:end}textarea{width:100%;height:90px;resize:none}header:before{content:'';position:absolute;top:-16px;left:50%;height:48px;border-left:1px solid ivory}
+</style>
+<main>
+<header><a href="../index.html">画册</a><output aria-live="polite">0 颗</output><button id="kiss" disabled>亲一下</button></header>
+<section><div id="bubble">今天也有一束槲寄生。</div><div id="message" role="status">正在读取 my-design.js…</div></section>
+<footer><textarea id="composer" aria-label="写消息" placeholder="这里可以试着打字，内容不会发送。"></textarea></footer>
+</main>
+<script src="../engine/frame.js"></script><script src="../engine/preview.js"></script>
+<script>
+const q=s=>document.querySelector(s),log=s=>q('#message').textContent=s;
+(async()=>{
+ const design=await Preview.read();
+ if(!design){log(Preview.empty);window.demoReady=false;return}
+ const root=q('main'),composer=q('#composer');
+ let count=0;
+ const gift=window.demo=await Mistletoe.frame({root,composer,design,top:65,
+   onDrop(e){q('output').textContent=(++count)+' 颗';log(e.source==='touch'?'已收到一次手碰。':'已收到一次新吻。')},
+   onError:m=>{log(m);window.demoFailed=true}
+ });
+ if(!gift)return;
+ q('#kiss').onclick=()=>{void gift.enableTilt();return gift.invite()};q('#kiss').disabled=false;
+ log('碰到枝叶时，果子会落到输入框上沿。');window.demoReady=true;
+})().catch(e=>{log(e.message);window.demoFailed=true});
+</script></html>

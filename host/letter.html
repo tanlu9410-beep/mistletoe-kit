@@ -1,0 +1,127 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>槲寄生下 · 一封冬日来信</title>
+<style>
+@import url("../engine/card/fonts.css");
+*{box-sizing:border-box}
+body{margin:0;background:#0e2c31;color:#373a2b;font:17px/1.77 MTCSong,serif}
+button{font:inherit;color:inherit;padding:0;background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid #c9a053;outline-offset:4px}
+main{position:relative;overflow:hidden;height:100vh;height:100dvh;max-width:500px;margin:auto;isolation:isolate}
+canvas{display:block;pointer-events:none;width:100%;height:100%}
+#cloth,#spare{position:fixed;left:-200vw;top:0;pointer-events:none}
+#wood{position:absolute;inset:0;z-index:-1}
+#chat{position:absolute;inset:0;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 5.2% max(18px,env(safe-area-inset-bottom));gap:12px}
+header,footer,.bubble{border:1px solid #fffcdf7d;box-shadow:0 2px 6px #0d25282b,inset 0 1px #fff9;background:#fffcebde;backdrop-filter:blur(6px)}
+header,footer{display:flex;align-items:center;justify-content:space-between;font:17px MTCHead;color:#4d5a37;border-radius:45px;padding:11px 17px}
+header i{display:flex;align-items:center;gap:10px;font-style:normal}
+header small{font:12px MTCSong;letter-spacing:.1em}
+header svg{height:24px;width:27px;fill:none;stroke:currentColor;stroke-width:1.7}
+#talk{margin:auto 0;display:flex;flex-direction:column;gap:13px}
+time,aside{align-self:center;background:#142e3166;border-radius:18px;padding:2px 12px;font:13px/1.9 MTCSong;letter-spacing:.06em;color:#fff4d4}
+.bubble{align-self:flex-start;border-radius:20px;padding:11px 16px;letter-spacing:.03em}
+.mine{align-self:flex-end;margin:0 0 1vh;background:#f0f5fcdf}
+#mail{display:block;align-self:flex-start;width:51%;aspect-ratio:1.55;transform:rotate(-3deg);filter:drop-shadow(1px 4px 3px #0a1d2775);margin:2px 0 1px 4px;position:relative}
+#mail:disabled{cursor:progress}
+#tap{font-size:13px;align-self:flex-start;color:#fffde4;text-shadow:1px 1px 4px #002421;margin-left:10px}
+footer{font:15px MTCSong;border-radius:23px;padding:15px 18px;color:#6c7253}
+footer span{font:17px Hand}
+@media(max-height:670px){#talk{gap:10px}.bubble{font-size:15px;padding:9px 13px}#mail{width:42%}#chat{gap:6px}header,footer{padding-block:9px}}
+@media(max-height:500px){header,time,footer{display:none}#mail{width:min(37%,28vh)}.bubble{font-size:14px;padding:5px 10px}#talk{gap:5px}}
+</style>
+<main id="phone">
+<canvas id="wood"></canvas>
+<section id="chat" style="visibility:hidden;display:none">
+<header><i><svg viewBox="0 0 31 24"><path d="M7 13a8 8 0 0116 0M2 15Q2 12 15 12T29 15 15 18 2 15ZM12 6l5-4m1 0a3 3 0 106 0M7 18v3m8-3v5m8-5v3"/></svg><span id="senderName">小满</span></i><small>示例对话</small></header>
+<div id="talk">
+<time id="letterDate"></time>
+<div id="recipientLine" class="bubble mine" role="group" aria-label="阿遥">今天就把槲寄生摘下来吧。</div>
+<div id="senderLine" class="bubble" role="group" aria-label="小满"></div>
+<button id="mail" disabled aria-label="拆开小满寄来的信"><canvas id="thumb"></canvas></button>
+<div id="tap">正在封信…</div>
+</div>
+<footer>聊天演示<span>✧</span></footer>
+</section>
+</main>
+<script src="../engine/frame.js"></script><script src="../engine/preview.js"></script>
+
+<script>
+(async()=>{
+ const $=s=>document.getElementById(s);
+ const wood=$('wood'),g=wood.getContext('2d');wood.width=900;wood.height=1880;g.scale(2,2);
+ let seed=904;const R=()=> (seed=seed*16807%2147483647)/2147483647;
+
+
+const init=(id,w=465,h=300,k=2)=>{let cv=$(id);cv.width=w*k;cv.height=h*k;g=cv.getContext('2d');g.scale(k,k);g.lineCap=g.lineJoin='round';return g};
+function path(d,c,l,w=1){const p=new Path2D(d);if(c){g.fillStyle=c;g.fill(p)}if(l){g.strokeStyle=l;g.lineWidth=w;g.stroke(p)}}
+function dot(x,y,r,c,h=r,a=0){g.beginPath();g.ellipse(x,y,r,h,a,0,Math.PI*2);g.fillStyle=c;g.fill()}
+const at=(x,y,a,k,f)=>{g.save();g.translate(x,y);g.rotate(a);g.scale(k,k);f();g.restore()};
+const grad=(a,b,c,d,colors)=>{let gr=g.createLinearGradient(a,b,c,d);colors.forEach((col,i)=>gr.addColorStop(i/(colors.length-1),col));return gr};
+function grain(amount){let {width:w,height:h}=g.canvas,im=g.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){let z=amount*(R()+R()-1);for(let k=0;k<3;k++)d[i+k]+=z}g.putImageData(im,0,0)}
+function sky(){
+
+ g.fillStyle=grad(0,0,0,940,['#6a9997','#e3d6a4','#fae3ac','#668682','#274c50','#325950']);g.fillRect(0,0,450,940);
+ let sun=g.createRadialGradient(302,303,10,302,303,310);sun.addColorStop(0,'#fffadc');sun.addColorStop(1,'#ffdea100');g.fillStyle=sun;g.fillRect(0,0,450,940);
+ dot(303,292,42,'#fff8d5');
+ function pine(x,y,h,c){
+   at(x,y,0,h/100,()=>{
+    path('M-1 0 L0 -105 1 0Z',c);
+    for(let j=0;j<42;j++){
+     const k=-100+j*2.3,dir=j%2?-1:1,w=(j*.55+1)*dir*(.6+R()*.6);
+     path('M0 '+k+' q'+(w*.6)+' 9 '+w+' 12l'+(-w*.4)+' -1 '+(w*.27)+' 4 L0 '+(k+11)+'Z',c);
+     for(let i=0;i<8;i++){let v=R();dot(w*v,k+2+11*v,R()*2.4+.2,c,1+R()*2)}
+    }
+   })
+ }
+ for(let [i,c] of ['#a9ae8a','#718f76','#527361','#2d5550','#1e4141'].entries()){
+  for(let j=0;j<21;j++){
+   let x=R()*520-40,d=Math.abs(x-245)/245;
+   if(i>=2&&d<.24*i)continue;
+   pine(x,560+66*i+(R()-.5)*60,90+d*(160+150*i)*(.67+.54*R()),c)
+  }
+ }
+ for(let j=0;j<150;j++){
+   let y=550+j*2.8,x=R()*450;
+   dot(x,y,R()*120,'#e6edc61a',R()*4+.3)
+ }
+ for(const [i,c] of ['#c0ceaf','#71988e','#345d58'].entries()){
+   path('M-20 '+(616+i*82)+' Q145 '+(750+i*90)+' 300 '+(675+i*68)+' T490 '+(612+i*93)+' V990H-20Z',c);
+ }
+ pine(395,875,480,'#173f3c');pine(24,795,472,'#183d39');
+ for(let i=0;i<2200;i++){
+  const y=R()*940,x=R()*450;if(R()>.062&&x>78&&x<366&&y>102)continue;
+  dot(x,y,.7+R()**4*5,R()>.7?'#f5d77a32':'#b2c99b2b',R()*3,.6);
+ }
+ for(let i=0;i<190;i++)dot(R()*450,R()*940,R()**3*2.6+.45,'#fffae1ba');
+ grain(21)
+}
+await document.fonts.load("17px MTCSong");await document.fonts.load("17px MTCHead");sky();
+
+ $('chat').removeAttribute("style");
+ const response=await fetch('./demo-letter.json');
+ if(!response.ok)throw Error('示例来信读取失败（HTTP '+response.status+'）');
+ const {visible,attachment}=await response.json();
+ const record=attachment.record;
+ const story={...attachment.story,sample:true};
+ const senderLine=$('senderLine');
+ senderLine.textContent='';
+ visible.split('\n').forEach((line,index)=>{
+  if(index)senderLine.append(document.createElement('br'));
+  senderLine.append(document.createTextNode(line));
+ });
+ const date=$('letterDate');
+ const [,month,day]=record.end.split('-').map(Number);
+ date.dateTime=record.end;
+ date.textContent=month+' 月 '+day+' 日';
+ const own=await Preview.read('own',{allowMissing:true});
+ const design=own??await Preview.read('noel');
+ let failed='';
+ const names=await Mistletoe.frameEnvelope($('mail'),{record,story,design,onError:message=>failed=message});
+ if(failed)throw Error(failed);
+ const from=names.from??'小满',to=names.to??'阿遥';
+ $('senderName').textContent=from;
+ $('recipientLine').setAttribute('aria-label',to);
+ senderLine.setAttribute('aria-label',from);
+ $('mail').setAttribute('aria-label','拆开'+from+'寄来的信');
+ $('tap').textContent=own?'点到信封时会展开来信':'这封信使用范稿《啾一口》。';window.ready=true
+})().catch(e=>{document.getElementById('chat').removeAttribute('style');document.getElementById('tap').textContent=e.message;console.error(e)})
+</script></html>

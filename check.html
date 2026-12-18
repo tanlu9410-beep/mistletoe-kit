@@ -1,0 +1,75 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>试画自检</title>
+<style>
+body{margin:auto;max-width:760px;padding:20px;background:#faf6ea;color:#193e38;font:16px/1.6 system-ui}a{color:#82452f}h1{font:700 28px serif}pre{font:14px/1.8 system-ui;white-space:pre-wrap;overflow-wrap:anywhere}#sample{position:relative;max-width:390px;height:465px;background:#cbded6;border-radius:22px;overflow:hidden}#shelf{position:absolute;inset:auto 20px 24px;height:50px;border-radius:24px;background:#fffbee}details{margin-top:12px}
+</style>
+<nav><a href="index.html">画册</a>　<a href="index.html?form=own">我的画稿</a>　<a href="?full">整包自检</a></nav>
+<h1>试画自检</h1><p id="result" role="status">检查中…</p><pre id="log"></pre>
+<a id="actual" hidden>查看聊天真尺寸</a><div id="sample"><div id="shelf"></div></div>
+<details><summary>引擎检查明细</summary><pre id="detail"></pre></details>
+<script src="engine/frame.js"></script><script src="engine/preview.js"></script>
+<script>
+(async()=>{
+ const params=new URLSearchParams(location.search),name=params.get('form')||'own',all=params.has('full');
+ const M=Mistletoe,root=document.querySelector('#sample'),composer=document.querySelector('#shelf');
+ const log=x=>document.querySelector('#log').append(x,'\n');
+ const detail=x=>document.querySelector('#detail').textContent+=x+'\n';
+ const result=x=>document.querySelector('#result').textContent=x;
+ const check=(ok,n)=>{if(!ok)throw Error(n);detail('✓ '+n)};
+ let empty=false;
+ for(const key of (all?[...Object.keys(Preview.titles),'own']:[name])){
+   const design=await Preview.read(key);
+   if(!design){empty=true;log('○ 我的画稿未填写，跳过。'+Preview.empty);continue}
+   const title=key==='own'?'我的画稿':Preview.titles[key][0];
+   result('正在检查 · '+title);
+   let error='';
+   const gift=await M.frame({root,composer,design,top:58,snow:0,snowFill:0,proof:true,onError:m=>{error=m}});
+   if(!gift){
+     if(error)log('△ '+error);
+     throw Error(title+' · '+(error||'加载失败'))
+   }
+   try{
+     const s=gift.inspect(),n=gift.onBranch;
+     for(const w of s.warnings)log('△ '+w);
+     if(!s.fill)throw Error(title+' · 静止画面零可见像素');
+     if(n<1)throw Error(title+' · 静止时没有可摘的果子');
+     if(!await gift.kiss({id:'proof'})||await gift.kiss({id:'proof'})||gift.count!==1||gift.onBranch!==n-1)throw Error(title+' · 一吻一果或重复事件检查未通过');
+     if(error)throw Error(error);
+     log('✓ '+title+' · 可见、落果、去重。填充 '+Math.round(s.fill*100)+'% · 叶片 '+s.leaves+' · 枝段 '+s.stems);
+     const z=s.size;
+     log((z.shrunk?'△ 已等比缩到':'聊天尺寸')+' '+z.width+' × '+z.height+' px · 上限 '+z.maxWidth+' × '+z.maxHeight+' px（含伙伴和场景）');
+     const seen=new Set(); // Sorted by shorter side, show the smallest of each kind.
+     for(const {name,w,h} of z.parts)if(!seen.has(name)){
+       log('· '+name+(z.parts.filter(p=>p.name===name).length>1?'（最小）':'')+' '+w+' × '+h+' CSS px');seen.add(name)
+     }
+     if(z.parts.some(p=>Math.min(p.w,p.h)<12))
+       log('△ 最小件短边不足 12 CSS px，手机上可能看不清。我们通常会调整构图，给它多留一点地方。');
+     if(!z.parts.length)log('小件未单独标出，可用 part 或 sheet 标记伙伴和花，见 reference/API.md。');
+     if(s.foliage===false){
+       const link=document.createElement('a');link.href='guide/7-sway.md';link.textContent='《晃》';
+       document.querySelector('#log').append('整束是一张底图，只会一起摆。想要一层一层地晃，可以看',link,'。\n')
+     }
+     else if(s.moving)log('✓ '+s.moving+' 个独立活动部件（另计果梗）');
+     if(!all){
+       const link=document.querySelector('#actual');
+       link.href='index.html?form='+encodeURIComponent(name);link.hidden=false
+     }
+     window.designCheck=s;
+   }finally{if(all)await gift.destroy()}
+ }
+ if(all){
+   result('正在检查引擎和纪念卡…');
+   // 命中点和落果测试有固定的坐标与输入框尺寸。
+   root.style.cssText='width:390px;max-width:none;height:680px;position:fixed;left:0;top:0;pointer-events:none;opacity:0';
+   composer.style.cssText='left:20px;right:20px;bottom:30px;height:90px';
+   for(const p of ['lib/matter.min','lib/winter','brush','forms','florist','gather','examples/seven','examples/one-ring','examples/boat','examples/kitten','mistletoe','examples/sea-pair','examples/variations','card/season','card/print','card/letter','card/open','card/moon','examples/studies','tests']){
+     await new Promise((resolve,reject)=>{const tag=document.createElement('script');tag.src='engine/'+p+'.js';tag.onload=resolve;tag.onerror=()=>reject(Error(p));document.head.append(tag)})
+   }
+   await runEngineChecks({M,root,composer,check,log:detail});
+   log('✓ 引擎和纪念卡检查完成。');
+ }
+ root.hidden=all||empty;
+ window.ok=all||!empty;
+ result(all?(empty?'六件范稿与引擎通过。我的画稿待填写。':'整包通过。'):empty?'等待画稿':'功能通过。预览里能看到动作和留白。');
+})().catch(e=>{document.querySelector('#result').textContent='✗ '+e.message;window.ok=false;console.error(e)});
+</script></html>
